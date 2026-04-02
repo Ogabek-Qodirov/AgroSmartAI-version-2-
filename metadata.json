@@ -1,0 +1,5 @@
+{
+  "name": "AgroSmartAI",
+  "description": "Real vaqtda IoT monitoringi, AI-ga asoslangan dala maslahati va geofazoviy razvedka bilan jihozlangan aniq qishloq xo'jaligi platformasi.",
+  "requestFramePermissions": ["geolocation"]
+}

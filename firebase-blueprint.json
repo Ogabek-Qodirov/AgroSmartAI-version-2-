@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Ilova foydalanuvchisi",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Foydalanuvchining noyob identifikatori" },
+        "email": { "type": "string", "format": "email", "description": "Foydalanuvchining elektron pochta manzili" },
+        "displayName": { "type": "string", "description": "Foydalanuvchining ko'rinadigan ismi" },
+        "photoURL": { "type": "string", "description": "Foydalanuvchining profil rasmi URL manzili" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Farm": {
+      "title": "Farm",
+      "description": "Foydalanuvchining fermasi yoki dalasi",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Fermaga egalik qiluvchi foydalanuvchining UIDsi" },
+        "name": { "type": "string", "description": "Fermaning nomi" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          },
+          "required": ["lat", "lng"]
+        },
+        "cropType": { "type": "string", "description": "Ekilgan ekin turi" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Yaratilgan vaqti" }
+      },
+      "required": ["ownerId", "location", "cropType"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "Foydalanuvchi ma'lumotlari"
+    },
+    "/farms/{farmId}": {
+      "schema": "Farm",
+      "description": "Fermalar ro'yxati"
+    }
+  }
+}

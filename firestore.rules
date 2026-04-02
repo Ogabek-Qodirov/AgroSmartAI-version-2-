@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required) - Foydalanuvchining noyob identifikatori
+    //   - email: string (required, email format) - Foydalanuvchining elektron pochta manzili
+    //   - displayName: string (optional) - Foydalanuvchining ko'rinadigan ismi
+    //   - photoURL: string (optional) - Foydalanuvchining profil rasmi URL manzili
+    //   - username: string (optional) - Foydalanuvchining noyob foydalanuvchi nomi
+    //   - createdAt: string (optional) - Yaratilgan vaqti
+    //   - lastLogin: string (optional) - Oxirgi kirgan vaqti
+    //
+    // Collection: usernames
+    // Document ID: {username}
+    // Fields:
+    //   - uid: string (required) - Foydalanuvchining UIDsi
+    //   - email: string (required) - Foydalanuvchining elektron pochta manzili
+    //
+    // Collection: farms
+    // Document ID: {farmId}
+    // Fields:
+    //   - ownerId: string (required, immutable) - Fermaga egalik qiluvchi foydalanuvchining UIDsi
+    //   - name: string (optional) - Fermaning nomi
+    //   - location: map (required) - {lat: number, lng: number}
+    //   - cropType: string (required) - Ekilgan ekin turi
+    //   - createdAt: timestamp (required, immutable) - Yaratilgan vaqti
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.ownerId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             (data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'username', 'createdAt', 'lastLogin']));
+    }
+
+    function isValidFarm(data) {
+      return data.keys().hasAll(['ownerId', 'location', 'cropType', 'createdAt']) &&
+             data.ownerId == request.auth.uid &&
+             data.location is map &&
+             data.location.lat is number &&
+             data.location.lng is number &&
+             data.cropType is string &&
+             data.cropType.size() > 0 &&
+             data.cropType.size() < 100 &&
+             data.createdAt is timestamp &&
+             (data.keys().hasOnly(['ownerId', 'name', 'location', 'cropType', 'createdAt']));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) && isValidUser(request.resource.data);
+    }
+
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if isAuthenticated() && 
+                      request.resource.data.keys().hasAll(['uid', 'email']) &&
+                      request.resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /farms/{farmId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidFarm(request.resource.data);
+      allow update: if isDocOwner() && isValidFarm(request.resource.data) &&
+                      request.resource.data.ownerId == resource.data.ownerId &&
+                      request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+  }
+}
